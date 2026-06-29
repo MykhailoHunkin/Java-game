@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nonogram Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-image: url('/images/Background.jpg');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            background-repeat: no-repeat;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .scroll{
+            width:fit-content;
+            max-width:95vw;
+            margin:auto;
+            position:relative;
+        }
+
+        .scroll-top{
+            position:absolute;
+            top:0;
+            left:0;
+            width:100%;
+            height:95px;
+            background:url("/images/top-scroll.png") center top no-repeat;
+            transform: scaleX(1.2)  scaleY(1.2);
+            background-size:100% 100%;
+            z-index:10;
+        }
+
+        .scroll-bottom{
+            position:absolute;
+            bottom:0;
+            left:0;
+            width:100%;
+            height:95px;
+            background:url("/images/bottom-scroll.png") center top no-repeat;
+            transform: scaleX(1.2)  scaleY(1.2);
+            background-size:100% 100%;
+            z-index:10;
+        }
+
+        .scroll-body{
+            overflow: visible;
+            position:relative;
+            background:url("/images/middle-scroll.png") repeat-y center top;
+            padding:120px 80px 120px;
+            background-size:100% auto;
+            z-index:1;
+        }
+
+        .title-logo{
+            text-align:center;
+            margin-bottom:30px;
+        }
+
+        .title-logo img{
+            max-width:420px;
+            width:70%;
+            height:auto;
+
+            filter:
+                    drop-shadow(0 4px 6px rgba(0,0,0,.25));
+        }
+
+        h2 {
+            color: #333;
+            margin-top: 25px;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+            border-bottom: 2px solid #8e663d;
+            padding-bottom: 10px;
+        }
+
+        /* ==================== LEVEL SELECTION ==================== */
+        .level-selection {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .player-section {
+            margin-bottom: 20px;
+        }
+
+        .player-section label {
+            font-weight: bold;
+            color: #333;
+            margin-right: 10px;
+        }
+
+        .player-section input {
+            padding: 8px 12px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 1em;
+            width: 250px;
+            max-width: 100%;
+        }
+
+        .levels-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .level-btn{
+            background:url("/images/button.png") center/100% 100% no-repeat;
+            border:none;
+            color:#fff6d5;
+
+            font-weight:700;
+            font-size:22px;
+
+            min-width:240px;
+            height:78px;
+
+            text-shadow:
+                    1px 1px 0 #5a3418,
+                    2px 2px 4px rgba(0,0,0,.3);
+
+            box-shadow:none;
+            transform:none;
+
+            transition:.15s;
+        }
+
+        .level-btn:hover,.btn-primary:hover {
+            transform: translateY(-3px);
+            filter: drop-shadow(
+                    0 8px 12px rgba(0,0,0,.25)
+            );
+        }
+
+        .level-btn:active {
+            transform: translateY(-1px);
+        }
+
+        .leaderboard {
+            margin-top: 30px;
+            text-align: center;
+        }
+
+        .leaderboard h2 {
+            margin-bottom: 15px;
+        }
+
+        .leaderboard-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .leaderboard-item {
+            display: grid;
+            grid-template-columns: 40px 1fr 80px 120px;
+            align-items: center;
+
+            padding: 10px 15px;
+
+            background: rgba(255, 255, 255, 0.4);
+            border-radius: 8px;
+
+            backdrop-filter: blur(3px);
+        }
+
+        .rank {
+            font-weight: bold;
+            font-size: 18px;
+            color: #8b5a2b;
+        }
+
+        .player {
+            text-align: left;
+            font-weight: 600;
+        }
+
+        .points {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .date {
+            font-size: 0.85em;
+            color: #666;
+        }
+
+
+        /* ==================== GAME BOARD ==================== */
+        .game-status {
+            text-align: center;
+            margin-bottom: 20px;
+            margin-left: 10px;
+            margin-right: 10px;
+            font-size: 1.1em;
+            padding: 15px;
+            border-radius: 8px;
+            background: #f8f9fa;
+        }
+
+        .status-solved {
+            color: #28a745;
+            font-weight: bold;
+            background: #d4edda;
+        }
+
+        .status-playing {
+            color: #5e4327;
+            background: #f0dfc5;
+        }
+
+        .player-info {
+            text-align: center;
+            color: #666;
+            margin-bottom: 15px;
+            font-size: 0.95em;
+        }
+
+        .timer-display {
+            text-align: center;
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-bottom: 15px;
+            padding: 10px;
+            border-radius: 8px;
+            background: #ffeaa7;
+            color: #d63031;
+            transition: all 0.3s ease;
+        }
+
+        .timer-display.expired {
+            background: #fab1a0;
+            color: #d63031;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .timer-icon {
+            margin-right: 8px;
+        }
+
+        .game-board {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            width:100%;
+            max-width:100%;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .board-wrapper {
+            display: flex;
+            gap: 10px;
+        }
+
+        .row-hints {
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            gap: 0;
+        }
+
+        .hint-cell {
+            width: 60px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding-right: 8px;
+            font-size: 0.85em;
+            font-weight: bold;
+            color: #555;
+            border-bottom: 1px solid #eee;
+        }
+
+        .column-hints {
+            display: flex;
+            gap: 0;
+            padding-bottom: 10px;
+        }
+
+        .hint-cell-col {
+            width: 30px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding-bottom: 0;
+            font-size: 0.85em;
+            font-weight: bold;
+            color: #555;
+            border-right: 1px solid #eee;
+        }
+
+        .hint-cell-col > div {
+            font-size: 1em;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0;
+        }
+
+        .hint-cell-col span {
+            font-size: 1em;
+            line-height: 1;
+        }
+
+        .board {
+            display: inline-grid;
+            gap: 0;
+            border: 3px solid #333;
+            background: white;
+        }
+
+        .cell {
+            width: 30px;
+            height: 30px;
+            border: 1px solid #ccc;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            font-weight: bold;
+            font-size: 0.8em;
+        }
+
+        .cell.empty {
+            background-color: #ffffff;
+        }
+
+        .cell.empty:hover {
+            background-color: #f0f0f0;
+        }
+
+        .cell.marked {
+            background-color: #333333;
+            color: white;
+        }
+
+        .cell.marked:hover {
+            background-color: #555555;
+        }
+
+        .cell.correct {
+            background-color: #28a745;
+            color: white;
+        }
+
+        .cell.correct:hover {
+            background-color: #218838;
+        }
+
+
+        /* ==================== CONTROLS ==================== */
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        button, a.btn, .btn {
+            padding: 12px 25px;
+            font-size: 1em;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            display: inline-block;
+        }
+
+        .btn-primary {
+            background:url("/images/button.png") center/100% 100% no-repeat;
+            color: white;
+        }
+
+        .btn-success {
+            background-color: #28a745;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background-color: #218838;
+            transform: translateY(-2px);
+        }
+
+        .btn-danger {
+            background-color: #dc3545;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background-color: #c82333;
+            transform: translateY(-2px);
+        }
+
+        /* ==================== COMMENTS & RATING ==================== */
+        .content-section {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            margin-left: 10px;
+            margin-right: 10px;
+            margin-bottom: 20px;
+            border-left: 4px solid #8e663d;
+        }
+
+        .content-section h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+
+        /*РЕЙТИНГ МОЙ*/
+        .rating-display{
+            font-size: 2em;
+            display:flex;
+            align-items:center;
+            gap:5px;
+            margin-top:15px;
+        }
+
+        .rating-number{
+            font-size:28px;
+            font-weight:bold;
+            color:#8b5a4d;
+        }
+        /*РЕЙТИНГ МОЙ*/
+
+
+
+        .rating-input {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin: 15px 0;
+        }
+
+        .rating-input select {
+            padding: 8px 12px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 1em;
+        }
+
+        .comment-form {
+            margin: 15px 0;
+        }
+
+        .comment-form textarea {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-family: Arial, sans-serif;
+            font-size: 0.95em;
+            min-height: 80px;
+            resize: vertical;
+        }
+
+        .comment-form button {
+            margin-top: 10px;
+        }
+
+        .comments-list {
+            margin-top: 15px;
+        }
+
+        .comment-item {
+            background: white;
+            padding: 12px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            border-left: 3px solid #8e663d;
+        }
+
+        .comment-author {
+            font-weight: bold;
+            color: #333;
+            font-size: 0.95em;
+        }
+
+        .comment-date {
+            font-size: 0.85em;
+            color: #999;
+            margin-left: 10px;
+        }
+
+        .comment-text {
+            margin-top: 5px;
+            color: #555;
+            line-height: 1.5;
+        }
+
+        .no-comments {
+            color: #999;
+            font-style: italic;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-weight: 500;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border-left: 4px solid #28a745;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border-left: 4px solid #dc3545;
+        }
+
+        /* ==================== INFO SECTION ==================== */
+        .info-section {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 20px;
+            margin-left: 10px;
+            margin-right: 10px;
+            border-left: 4px solid #8e663d;
+        }
+
+        .info-section h3 {
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .info-section p {
+            color: #666;
+            margin: 5px 0;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 768px) {
+
+            .cell {
+                width: 25px;
+                height: 25px;
+            }
+
+            .hint-cell {
+                width: 50px;
+                height: 25px;
+                font-size: 0.80em;
+            }
+
+            .hint-cell-col {
+                width: 25px;
+                height: 50px;
+                font-size: 0.80em;
+            }
+
+            button, a.btn, .btn {
+                padding: 10px 15px;
+                font-size: 0.9em;
+            }
+
+            .levels-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .player-section input {
+                width: 100%;
+            }
+        }
+
+        /* Контейнер для сакуры */
+        .sakura-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none; /* Чтобы лепестки не мешали кликать по игре */
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        .petal {
+            position: absolute;
+            background-color: #ffb7c5; /* Розовый цвет сакуры */
+            border-radius: 150% 0 150% 0;
+            opacity: 0.8;
+            animation: fall linear infinite;
+        }
+
+        @keyframes fall {
+            0% { transform: translateY(-10vh) rotate(0deg); }
+            100% { transform: translateY(110vh) rotate(360deg); }
+        }
+    </style>
+</head>
+
+
+<body>
+    <div class="sakura-container" id="sakura"></div>
+    <div class="scroll">
+        <div class="scroll-top"></div>
+        <div class="scroll-body">
+            <div class="title-logo">
+                <img src="/images/Label.png" alt="Nonogram">
+            </div>
+
+            <!-- ==================== LEVEL SELECTION ==================== -->
+            <div th:if="${currentLevel == null}">
+                <div class="level-selection">
+                    <form id="levelSelectionForm" method="GET" action="/nonogram" style="display: none;">
+                        <input type="hidden" name="action" value="selectLevel">
+                        <input type="hidden" id="levelInput" name="level">
+                        <input type="hidden" id="playerNameInput" name="playerNameParam">
+                    </form>
+
+                    <div class="player-section">
+                        <label for="playerName">Enter your name:</label>
+                        <input type="text" id="playerName" placeholder="Your name"
+                               th:value="${playerName != null ? playerName : ''}">
+                    </div>
+
+                    <h2>Select Level</h2>
+                    <div class="levels-grid">
+                        <button th:each="level : ${levels}"
+                                type="button"
+                                class="level-btn"
+                                th:data-level="${level.name()}"
+                                th:text="${level.getDisplayName()}">
+                        </button>
+                    </div>
+
+                    <!-- SMALL -->
+                    <div class="leaderboard" th:if="${smallScores != null}">
+                        <h2>🌱 Small Level</h2>
+
+                        <div class="leaderboard-list">
+                            <div class="leaderboard-item"
+                                 th:each="score, iter : ${smallScores}">
+
+                                <div class="rank" th:text="${iter.index + 1}"></div>
+                                <div class="player" th:text="${score.player}"></div>
+                                <div class="points" th:text="${score.seconds}"></div>
+                                <div class="date" th:text="${score.playedOn}"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- HOUSE -->
+                    <div class="leaderboard" th:if="${houseScores != null}">
+                        <h2>🏠 House Level</h2>
+
+                        <div class="leaderboard-list">
+                            <div class="leaderboard-item"
+                                 th:each="score, iter : ${houseScores}">
+
+                                <div class="rank" th:text="${iter.index + 1}"></div>
+                                <div class="player" th:text="${score.player}"></div>
+                                <div class="points" th:text="${score.seconds}"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- ==================== GAME BOARD ==================== -->
+            <div th:if="${currentLevel != null && board != null}">
+                <!-- Game Status -->
+                <div class="game-status" id="gameStatus">
+                    <div th:if="${solved}" class="status-solved">
+                        ✅ Puzzle Solved! Congratulations!
+                    </div>
+                    <div th:unless="${solved}" class="status-playing">
+                        🎯 Click on cells to mark them. Solve the puzzle!
+                    </div>
+                </div>
+
+                <!-- Player Info -->
+                <div class="player-info">
+                    <strong>Player:</strong> <span th:text="${playerName != null ? playerName : 'Anonymous'}"></span> |
+                    <strong>Level:</strong> <span th:text="${currentLevel.getDisplayName()}"></span> |
+                    <strong>Error:</strong> <span id="errorsText">0</span>
+                </div>
+
+                <!-- Timer Display & Errors -->
+                <div style="display: flex; gap: 20px; justify-content: center; margin-bottom: 15px; flex-wrap: wrap;">
+                    <div class="timer-display" id="timerDisplay" th:if="${timer != null}">
+                        <span class="timer-icon">⏱️</span>
+                        <span id="timerText" th:text="${timer.getFormattedTime()}">00:00</span>
+                    </div>
+                </div>
+
+                <!-- Game Board -->
+                <div class="game-board">
+                    <div class="board-wrapper">
+                        <!-- Row Hints -->
+                        <div class="row-hints" th:if="${rowHints != null}">
+                            <div th:each="hint : ${rowHints}" class="hint-cell">
+                                <span th:if="${hint != null}">
+                                    <span th:each="value, iterStat : ${hint.getValues()}">
+                                        <span th:text="${value}"></span><span th:if="${!iterStat.last}">,</span>
+                                    </span>
+                                </span>
+                            </div>
+                        </div>
+
+                        <div>
+                            <!-- Column Hints -->
+                            <div class="column-hints" th:if="${colHints != null}">
+                                <div th:each="hint : ${colHints}" class="hint-cell-col">
+                                    <div th:if="${hint != null}">
+                                        <span th:each="value : ${hint.getValues()}" th:text="${value}"></span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Main Board Grid -->
+                            <div class="board" th:style="'grid-template-columns: repeat(' + ${cols} + ', 30px);'">
+                                <th:block th:each="row : ${#numbers.sequence(0, rows - 1)}">
+                                    <div th:each="col : ${#numbers.sequence(0, cols - 1)}"
+                                         class="cell"
+                                         th:attr="data-row=${row}, data-col=${col}"
+                                         th:classappend="${board.getCell(row, col).getState().name().toLowerCase()}">
+<!--                                        <span th:if="${board.getCell(row, col).getState().name() == 'MARKED'}" style="font-size: 1.2em;">■</span>-->
+                                    </div>
+                                </th:block>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Controls -->
+                <div class="controls">
+<!--                    <button id="randomBtn" class="btn btn-primary">Random Move</button>-->
+<!--                    <button id="undoBtn" class="btn btn-primary">Undo</button>-->
+<!--                    <button id="skipBtn" class="btn btn-danger">Skip</button>-->
+                    <a href="/nonogram" class="btn btn-primary">🔄 Reset Game</a>
+                    <a href="/nonogram/reset" class="btn btn-primary">🏠 Home</a>
+                </div>
+
+                <!-- Messages -->
+                <div th:if="${commentSuccess}" class="alert alert-success" th:text="${commentSuccess}"></div>
+                <div th:if="${commentError}" class="alert alert-error" th:text="${commentError}"></div>
+                <div th:if="${ratingSuccess}" class="alert alert-success" th:text="${ratingSuccess}"></div>
+                <div th:if="${ratingError}" class="alert alert-error" th:text="${ratingError}"></div>
+
+                <!-- Comments & Rating Section -->
+                <div class="content-section" th:if="${currentLevel != null}">
+                    <h3>💬 Comments & Rating</h3>
+
+                    <!-- Average Rating -->
+                    <div th:if="${avgRating != null && avgRating > 0}">
+                        <strong>Average Rating:</strong>
+                        <div class="rating-display">
+                            <!-- целые цветки -->
+                            <span th:each="i : ${#numbers.sequence(1, T(java.lang.Math).floor(avgRating))}" class="sakura-full">🌸</span>
+
+                            <span class="rating-number" th:text="${avgRating} + ' / 5'"></span>
+
+                        </div>
+                    </div>
+
+                    <!-- Leave Rating -->
+                    <div class="rating-input">
+                        <form action="/nonogram/rating" method="post" style="display: flex; gap: 10px; flex-wrap: wrap;">
+                            <label for="rating"><strong>Rate this level:</strong></label>
+                            <select id="rating" name="rating">
+                                <option value="">Select rating...</option>
+                                <option value="1">1 - Poor</option>
+                                <option value="2">2 - Fair</option>
+                                <option value="3">3 - Good</option>
+                                <option value="4">4 - Very Good</option>
+                                <option value="5">5 - Excellent</option>
+                            </select>
+                            <button type="submit" class="btn btn-success">Submit Rating</button>
+                        </form>
+                    </div>
+
+                    <!-- Leave Comment -->
+                    <div class="comment-form">
+                        <form action="/nonogram/comment" method="post">
+                            <h3 style="margin-top: 20px; margin-bottom: 10px;">Leave a Comment</h3>
+                            <textarea name="commentText" placeholder="Write your comment here..."></textarea>
+                            <button type="submit" class="btn btn-success">Post Comment</button>
+                        </form>
+                    </div>
+
+                    <!-- Comments List -->
+                    <div class="comments-list">
+                        <h3 style="margin-top: 20px; margin-bottom: 15px;">All Comments</h3>
+                        <div th:if="${comments != null && !comments.isEmpty()}">
+                            <div th:each="comment : ${comments}" class="comment-item">
+                                <div class="comment-author">
+                                    <span th:text="${comment.getPlayer()}"></span>
+                                    <span class="comment-date" th:text="${comment.getCommentedAt()}"></span>
+                                </div>
+                                <div class="comment-text" th:text="${comment.getComment()}"></div>
+                            </div>
+                        </div>
+                        <div th:unless="${comments != null && !comments.isEmpty()}" class="no-comments">
+                            No comments yet. Be the first to comment!
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Info Section -->
+                <div class="info-section">
+                    <h3>❓ How to Play</h3>
+                    <p>• Click on any cell to mark it as part of the solution (black)</p>
+                    <p>• Marked cells will turn green when your row/column is correct</p>
+                    <p>• Use the hints on the sides to figure out which cells should be marked</p>
+                    <p>• Row hints show the numbers on the left, column hints show the numbers on top</p>
+                    <p>• Solve all rows and columns to complete the puzzle!</p>
+                </div>
+            </div>
+        </div>
+        <div class="scroll-bottom"></div>
+    </div>
+
+    <script>
+        let timerInterval = null;
+
+        // Инициализация обработчиков кнопок уровней
+        document.addEventListener('DOMContentLoaded', function() {
+            const levelButtons = document.querySelectorAll('.level-btn[data-level]');
+            levelButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const levelName = this.getAttribute('data-level');
+                    selectLevel(levelName);
+                });
+            });
+
+            // Запуск таймера если игра началась
+            const timerDisplay = document.getElementById('timerDisplay');
+            if (timerDisplay) {
+                startTimer();
+            }
+
+            // Обработчик кнопки Random Move
+            const randomBtn = document.getElementById('randomBtn');
+            if (randomBtn) {
+                randomBtn.addEventListener('click', function() {
+                    randomMove();
+                });
+            }
+
+            // Обработчик кнопки Undo
+            const undoBtn = document.getElementById('undoBtn');
+            if (undoBtn) {
+                undoBtn.addEventListener('click', function() {
+                    undoMove();
+                });
+            }
+
+            // Обработчик кнопки Skip
+            const skipBtn = document.getElementById('skipBtn');
+            if (skipBtn) {
+                skipBtn.addEventListener('click', function() {
+                    skipGame();
+                });
+            }
+        });
+
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                fetch('/nonogram/tick', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        const timerDisplay = document.getElementById('timerDisplay');
+                        const timerText = document.getElementById('timerText');
+
+                        if (timerText) {
+                            timerText.textContent = data.timeRemaining;
+                        }
+
+                        if (data.timerExpired) {
+                            clearInterval(timerInterval);
+                            if (timerDisplay) {
+                                timerDisplay.classList.add('expired');
+                                timerText.textContent = "TIME'S UP!";
+                            }
+                            // Блокируем все ячейки
+                            const cells = document.querySelectorAll('.cell');
+                            cells.forEach(cell => {
+                                cell.style.pointerEvents = 'none';
+                                cell.style.opacity = '0.5';
+                            });
+                            alert('⏰ Time is up! Game Over.');
+                        }
+                    } else {
+                        clearInterval(timerInterval);
+                    }
+                })
+                .catch(error => {
+                    console.error('Ошибка при обновлении таймера:', error);
+                    clearInterval(timerInterval);
+                });
+            }, 1000);
+        }
+
+        function selectLevel(levelName) {
+            const playerName = document.getElementById('playerName').value.trim() || 'Anonymous';
+
+            if (!playerName || playerName === '') {
+                alert('Please enter your name!');
+                return false;
+            }
+
+            // Заполняем скрытую форму
+            document.getElementById('levelInput').value = levelName;
+            document.getElementById('playerNameInput').value = playerName;
+
+            // Отправляем форму
+            document.getElementById('levelSelectionForm').submit();
+        }
+
+        function toggleCell(row, col) {
+            // Отправляем AJAX запрос без перезагрузки страницы
+            fetch('/nonogram/toggle', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: 'row=' + row + '&column=' + col
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Обновляем состояние всех ячеек
+                    const cells = document.querySelectorAll('.cell');
+                    const cellsPerRow = getCellsPerRow();
+
+                    // Создаём map для быстрого доступа
+                    const stateMap = {};
+                    data.boardState.forEach(cell => {
+                        const key = cell.row + '_' + cell.col;
+                        stateMap[key] = cell;
+                    });
+
+                    // Обновляем каждую ячейку
+                    cells.forEach((cell, index) => {
+                        const cellRow = Math.floor(index / cellsPerRow);
+                        const cellCol = index % cellsPerRow;
+                        const key = cellRow + '_' + cellCol;
+
+                        if (stateMap[key]) {
+                            const cellData = stateMap[key];
+
+                            // Удаляем старые классы
+                            cell.classList.remove('empty', 'marked', 'correct');
+                            // Добавляем новый класс
+                            cell.classList.add(cellData.state);
+
+                            // Обновляем содержимое ячейки
+                            if (cellData.content) {
+                                cell.innerHTML = '<span style="font-size: 1.2em;">' + cellData.content + '</span>';
+                            } else {
+                                cell.innerHTML = '';
+                            }
+                        }
+                    });
+
+                    // Если решена, обновляем статус
+                    if (data.solved) {
+                        updateGameStatus(true);
+                    }
+                } else {
+                    console.error('Ошибка при ходе:', data.error);
+                }
+            })
+            .catch(error => console.error('Ошибка сети:', error));
+        }
+
+        function getCellsPerRow() {
+            // Получаем количество ячеек в строке из data-атрибута или считаем из DOM
+            const boardElement = document.querySelector('.board');
+            if (boardElement && boardElement.style.gridTemplateColumns) {
+                const match = boardElement.style.gridTemplateColumns.match(/repeat\((\d+),/);
+                return match ? parseInt(match[1]) : 5;
+            }
+            return 5;
+        }
+
+        function updateGameStatus(solved) {
+            const gameStatus = document.querySelector('.game-status');
+            if (gameStatus) {
+                if (solved) {
+                    gameStatus.innerHTML = '<div class="status-solved">✅ Puzzle Solved! Congratulations!</div>';
+                }
+            }
+        }
+
+        function createPetal() {
+            const sakura = document.getElementById('sakura');
+            const petal = document.createElement('div');
+            petal.className = 'petal';
+
+            // Рандомный размер и позиция
+            const size = Math.random() * 10 + 10 + 'px';
+            petal.style.width = size;
+            petal.style.height = size;
+            petal.style.left = Math.random() * 100 + 'vw';
+            petal.style.animationDuration = Math.random() * 3 + 2 + 's'; // Скорость падения
+
+            sakura.appendChild(petal);
+
+            // Удаляем лепесток после падения
+            setTimeout(() => { petal.remove(); }, 5000);
+        }
+        // Создаем лепесток каждые 300мс
+        setInterval(createPetal, 300);
+
+        let isMouseDown = false;
+
+        document.addEventListener('mousedown', () => isMouseDown = true);
+        document.addEventListener('mouseup', () => isMouseDown = false);
+
+        document.querySelectorAll('.cell').forEach(cell => {
+
+            cell.addEventListener('mousedown', function () {
+                paintCell(this);
+            });
+
+            cell.addEventListener('mouseover', function () {
+                if (isMouseDown) {
+                    paintCell(this);
+                }
+            });
+
+        });
+
+        function paintCell(cell) {
+            const row = cell.dataset.row;
+            const col = cell.dataset.col;
+
+            fetch('/nonogram/toggle', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: `row=${row}&column=${col}`
+            })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        updateBoard(data.boardState);
+                        updateGameStatus(data.solved);
+                        updateErrors(data.errors);
+                    }
+                });
+        }
+
+        function updateGameStatus(solved) {
+            const status = document.getElementById('gameStatus');
+
+            if (solved) {
+                status.innerHTML = `
+            <div class="status-solved">
+                ✅ Puzzle Solved! Congratulations!
+            </div>
+        `;
+            } else {
+                status.innerHTML = `
+            <div class="status-playing">
+                🎯 Click on cells to mark them. Solve the puzzle!
+            </div>
+        `;
+            }
+        }
+
+        function updateErrors(errorCount) {
+            const errorsText = document.getElementById('errorsText');
+            if (errorsText) {
+                errorsText.textContent = errorCount;
+            }
+        }
+
+        function updateBoard(boardState) {
+            boardState.forEach(cellData => {
+                const cell = document.querySelector(
+                    `.cell[data-row="${cellData.row}"][data-col="${cellData.col}"]`
+                );
+
+                if (cell) {
+                    cell.className = 'cell ' + cellData.state;
+                    cell.innerHTML = cellData.content;
+                }
+            });
+        }
+
+        function randomMove() {
+            fetch('/nonogram/random', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                }
+            })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        updateBoard(data.boardState);
+                        updateGameStatus(data.solved);
+                        updateErrors(data.errors);
+                    }
+                });
+        }
+
+        function undoMove() {
+            fetch('/nonogram/undo', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                }
+            })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        updateBoard(data.boardState);
+                        updateGameStatus(data.solved);
+                        updateErrors(data.errors);
+                    } else {
+                        alert('No moves to undo');
+                    }
+                });
+        }
+    </script>
+</body>
+</html>
+
+

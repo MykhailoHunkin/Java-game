@@ -1,0 +1,17 @@
+<!-- ФАЙЛ: nonogram.html
+     ЗАМЕНИТЬ в разделе CONTROLS (найти строку с <div class="controls">):
+
+     ПЕРЕД этой строкой добавить:
+-->
+
+                <!-- Steps Counter -->
+                <div style="text-align: center; margin-bottom: 15px; font-size: 1.2em; font-weight: bold; color: #8b5a2b;">
+                    📊 Steps: <span id="stepsDisplay" th:text="${stepsCounter != null ? stepsCounter : 0}">0</span>
+                </div>
+
+<!-- И В JAVASCRIPT (в конце файла, в функцию updateBoard()):
+     ДОБАВИТЬ перед закрытием функции updateBoard(boardState):
+-->
+
+// Обновляем счётчик шагов из ответа сервера
+// (стоит уточнить как сервер будет отправлять счётчик)

@@ -1,0 +1,65 @@
+# GET top scores for nonogram game
+GET http://localhost:8080/api/score/nonogram_small
+Accept: application/json
+
+###
+
+# POST a new score
+POST http://localhost:8080/api/score
+Content-Type: application/json
+
+{
+  "game": "nonogram_small",
+  "player": "player1",
+  "seconds": 50,
+  "playedOn": "2026-04-15T10:00:00"
+}
+
+###
+
+# GET comments for nonogram game
+GET http://localhost:8080/api/comment/nonogram_small
+Accept: application/json
+
+###
+
+# POST a new comment
+POST http://localhost:8080/api/comment
+Content-Type: application/json
+
+{
+  "game": "nonogram_small",
+  "player": "player1",
+  "comment": "Great game!",
+  "commentedAt": "2026-04-15T10:00:00"
+
+}
+
+###
+
+# GET average rating for nonogram game
+GET http://localhost:8080/api/rating/nonogram_small
+Accept: application/json
+
+###
+
+# GET rating by player for nonogram game
+GET http://localhost:8080/api/rating/nonogram_small/Mike
+Accept: application/json
+
+###
+
+# POST a new rating
+POST http://localhost:8080/api/rating
+Content-Type: application/json
+
+{
+  "game": "nonogram_small",
+  "player": "player1",
+  "rating": 5,
+  "ratedAt": "2026-04-15T10:00:00"
+
+}
+
+###
+

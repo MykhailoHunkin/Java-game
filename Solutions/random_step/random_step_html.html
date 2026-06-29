@@ -1,0 +1,31 @@
+<!-- ФАЙЛ: nonogram.html
+     ЗАМЕНИТЬ в разделе CONTROLS (найти <div class="controls">):
+-->
+
+                <!-- Random Step Button -->
+                <button type="button" class="btn btn-primary" onclick="randomStep()">
+                    🎲 Random Step
+                </button>
+
+<!-- В JAVASCRIPT (в конце файла, перед закрытием </script>):
+     ДОБАВИТЬ НОВУЮ ФУНКЦИЮ:
+-->
+
+function randomStep() {
+    fetch('/nonogram/randomStep', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            updateBoard(data.boardState);
+            updateGameStatus(data.solved);
+        } else {
+            alert('Error: ' + data.error);
+        }
+    })
+    .catch(error => console.error('Network error:', error));
+}
